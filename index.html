@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f6b5c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Personal work dashboard — tasks, calendar, goals, projects and finances, with optional Google Drive sync.">
+<title>Work Dashboard</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{
+  --bg:#f3f5f4; --surface:#ffffff; --surface-2:#eef2f1; --text:#101d1a; --muted:#5f716d;
+  --brand:#0f6b5c; --brand-2:#12907b; --brand-soft:#e2f3ef; --accent:#e08a2e;
+  --red:#c93636; --green:#16805a; --amber:#c98a12;
+  --line:#dfe6e4; --shadow:0 2px 10px rgba(12,40,34,.07),0 1px 2px rgba(12,40,34,.05);
+  --radius:16px; --sat:env(safe-area-inset-top); --sab:env(safe-area-inset-bottom);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0c1312;--surface:#14201d;--surface-2:#1b2a26;--text:#e7f0ed;--muted:#93a7a1;
+  --brand:#2bb39a;--brand-2:#35c7ac;--brand-soft:#12332d;--line:#243531;
+  --shadow:0 2px 12px rgba(0,0,0,.35);}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.4}
+body{padding-bottom:calc(84px + var(--sab));min-height:100dvh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3{margin:0;font-weight:650;letter-spacing:-.01em}
+h1{font-size:1.35rem} h2{font-size:1rem} h3{font-size:.95rem}
+
+/* Header */
+header{position:sticky;top:0;z-index:20;padding:calc(10px + var(--sat)) 16px 10px;
+  background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fff;
+  border-radius:0 0 22px 22px;box-shadow:0 4px 18px rgba(15,107,92,.25)}
+.head-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.head-sub{font-size:.82rem;opacity:.85;margin-top:2px}
+.head-actions{display:flex;gap:8px}
+.icon-btn{background:rgba(255,255,255,.16);border:0;color:#fff;width:40px;height:40px;border-radius:12px;font-size:1.1rem;display:grid;place-items:center}
+.icon-btn:active{background:rgba(255,255,255,.3)}
+.sync-dot{font-size:.72rem;display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.14);padding:4px 9px;border-radius:999px;margin-top:8px}
+.sync-dot i{width:7px;height:7px;border-radius:50%;background:#9be7c4;display:inline-block}
+.sync-dot.off i{background:#ffd08a}
+.sync-dot.err i{background:#ff9d9d}
+
+/* Layout */
+main{padding:14px 14px 0;display:flex;flex-direction:column;gap:14px;max-width:720px;margin:0 auto}
+.view{display:none;flex-direction:column;gap:14px}
+.view.active{display:flex}
+.card{background:var(--surface);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.card-head .more{background:none;border:0;color:var(--brand);font-weight:600;font-size:.85rem;padding:4px 6px}
+.empty{color:var(--muted);font-size:.88rem;padding:8px 0;text-align:center}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:var(--surface);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.stat .label{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.stat .value{font-size:1.55rem;font-weight:700;margin-top:2px;line-height:1.1}
+.stat .hint{font-size:.75rem;color:var(--muted);margin-top:2px}
+.stat.accent .value{color:var(--brand)}
+
+/* Progress */
+.bar{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden}
+.bar > span{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--brand-2));border-radius:99px;transition:width .35s ease}
+.bar.warn > span{background:linear-gradient(90deg,#d98a1c,#f0b03c)}
+
+/* Lists */
+.list{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:flex-start;gap:10px;padding:10px;border-radius:12px;background:var(--surface-2)}
+.row.done .title{text-decoration:line-through;color:var(--muted)}
+.row .body{flex:1;min-width:0}
+.row .title{font-weight:600;font-size:.95rem;word-break:break-word}
+.row .meta{font-size:.78rem;color:var(--muted);margin-top:2px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.check{width:24px;height:24px;border-radius:8px;border:2px solid var(--brand);background:transparent;flex:none;display:grid;place-items:center;color:#fff;font-size:.8rem;margin-top:1px}
+.check.on{background:var(--brand)}
+.x{background:none;border:0;color:var(--muted);font-size:1.1rem;padding:2px 6px;flex:none}
+.x.edit{color:var(--brand);font-size:1rem}
+.row[role="button"]{cursor:pointer}
+.row[role="button"]:active{filter:brightness(.96)}
+.pill{font-size:.7rem;padding:2px 7px;border-radius:99px;background:var(--brand-soft);color:var(--brand);font-weight:600}
+.pill.red{background:#fde5e5;color:#b42323}
+.pill.amber{background:#fdf0d8;color:#9a6410}
+.pill.gray{background:var(--surface-2);color:var(--muted)}
+@media (prefers-color-scheme:dark){.pill.red{background:#3b1a1a;color:#ff9b9b}.pill.amber{background:#3a2c12;color:#f3c163}}
+
+/* Quick add */
+.quick{display:flex;gap:8px;margin-top:4px}
+.quick input{flex:1;min-width:0;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2)}
+.quick button{background:var(--brand);color:#fff;border:0;border-radius:12px;padding:0 16px;font-weight:600}
+
+/* Forms */
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.field label{font-size:.78rem;color:var(--muted);font-weight:600}
+.field input,.field select,.field textarea{padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);width:100%}
+.field textarea{min-height:70px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.primary{background:var(--brand);color:#fff;border:0;border-radius:12px;padding:12px 16px;font-weight:650;width:100%}
+.ghost{background:var(--surface-2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-weight:600}
+.danger{color:var(--red)}
+
+/* Tabs / bottom nav */
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(6,1fr);
+  background:var(--surface);border-top:1px solid var(--line);padding:6px 4px calc(6px + var(--sab));box-shadow:0 -4px 18px rgba(0,0,0,.06)}
+nav.bottom button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.64rem;color:var(--muted);padding:4px 0}
+nav.bottom button svg{width:22px;height:22px}
+nav.bottom button.on{color:var(--brand);font-weight:700}
+.fab{position:fixed;right:16px;bottom:calc(84px + var(--sab));z-index:31;width:56px;height:56px;border-radius:50%;background:var(--brand);color:#fff;border:0;box-shadow:0 6px 18px rgba(15,107,92,.45);font-size:1.7rem;line-height:1;display:none;place-items:center}
+.fab.show{display:grid}
+
+/* Sheets (bottom sheets) */
+.sheet-back{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:none;align-items:flex-end}
+.sheet-back.open{display:flex}
+.sheet{background:var(--surface);width:100%;max-width:720px;margin:0 auto;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + var(--sab));max-height:88dvh;overflow:auto}
+.sheet h2{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sheet h2 button{background:var(--surface-2);border:0;width:32px;height:32px;border-radius:10px}
+.hidden{display:none !important}
+
+/* Calendar */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal .dow{font-size:.68rem;color:var(--muted);font-weight:600;padding:4px 0}
+.cal .day{aspect-ratio:1;border-radius:10px;background:var(--surface-2);border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.85rem;position:relative;padding:0}
+.cal .day.other{opacity:.35}
+.cal .day.today{outline:2px solid var(--brand);font-weight:700}
+.cal .day.sel{background:var(--brand);color:#fff}
+.cal .day .dot{width:5px;height:5px;border-radius:50%;background:var(--accent);position:absolute;bottom:5px}
+.cal .day.sel .dot{background:#fff}
+
+/* Goals */
+.goal{padding:12px;border-radius:12px;background:var(--surface-2);margin-bottom:8px}
+.goal-top{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}
+.goal-top .k{font-weight:600}
+.goal .nums{font-size:.78rem;color:var(--muted);display:flex;justify-content:space-between;margin-top:6px}
+.streak{display:inline-flex;gap:3px;margin-top:8px}
+.streak span{width:14px;height:14px;border-radius:4px;background:var(--line)}
+.streak span.on{background:var(--brand)}
+
+/* Chart */
+.chart{display:flex;align-items:flex-end;gap:6px;height:130px;padding-top:8px}
+.chart .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.chart .col .stack{width:100%;max-width:34px;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.chart .col .inc{background:var(--brand);border-radius:6px 6px 0 0;min-height:2px}
+.chart .col .exp{background:var(--accent);border-radius:6px 6px 0 0;min-height:2px}
+.chart .col .lbl{font-size:.66rem;color:var(--muted)}
+.legend{display:flex;gap:14px;font-size:.75rem;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+
+/* Install banner */
+.install{display:flex;align-items:center;gap:10px;background:var(--brand-soft);border:1px dashed var(--brand);border-radius:14px;padding:10px 12px;font-size:.85rem}
+.install button{margin-left:auto;background:var(--brand);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-weight:650;white-space:nowrap}
+.install .x{color:var(--muted)}
+
+/* Toast */
+#toast{position:fixed;left:50%;bottom:calc(96px + var(--sab));transform:translateX(-50%) translateY(20px);background:#16221f;color:#fff;padding:10px 16px;border-radius:999px;font-size:.85rem;opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:90vw}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.help{font-size:.8rem;color:var(--muted);line-height:1.5}
+.help code{background:var(--surface-2);padding:1px 5px;border-radius:5px;font-size:.78rem;word-break:break-all}
+.sep{height:1px;background:var(--line);margin:12px 0}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-row">
+    <div>
+      <h1 id="greeting">Work Dashboard</h1>
+      <div class="head-sub" id="todayLabel"></div>
+    </div>
+    <div class="head-actions">
+      <button class="icon-btn" id="btnInstallTop" title="Install app" aria-label="Install app">⤓</button>
+      <button class="icon-btn" id="btnSettings" title="Settings" aria-label="Settings">⚙</button>
+    </div>
+  </div>
+  <span class="sync-dot off" id="syncDot"><i></i><span>Local only</span></span>
+</header>
+
+<main>
+  <div id="installBanner" class="install hidden">
+    <span>Install this dashboard on your phone for offline use.</span>
+    <button id="btnInstall">Install</button>
+    <button class="x" id="btnDismissInstall" aria-label="Dismiss">✕</button>
+  </div>
+
+  <!-- HOME -->
+  <section class="view active" id="view-home">
+    <div class="stats">
+      <div class="stat accent"><div class="label">Open tasks</div><div class="value" id="stOpen">0</div><div class="hint" id="stDueToday">0 due today</div></div>
+      <div class="stat"><div class="label">Overdue</div><div class="value" id="stOverdue" style="color:var(--red)">0</div><div class="hint" id="stOverdueHint">You're all clear</div></div>
+      <div class="stat"><div class="label">This month net</div><div class="value" id="stNet">¥0</div><div class="hint" id="stNetHint">income − expense</div></div>
+      <div class="stat"><div class="label">Goals avg</div><div class="value" id="stGoals">0%</div><div class="hint" id="stGoalsHint">0 active goals</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Today's focus</h2><button class="more" data-goto="tasks">See all</button></div>
+      <div class="quick">
+        <input id="quickTask" placeholder="Add a task and press Enter…" autocomplete="off" enterkeyhint="done">
+        <button id="quickAdd">Add</button>
+      </div>
+      <div class="list" id="homeTasks" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Upcoming</h2><button class="more" data-goto="calendar">Calendar</button></div>
+      <div class="list" id="homeUpcoming"></div>
+    </div>
+  </section>
+
+  <!-- TASKS -->
+  <section class="view" id="view-tasks">
+    <div class="card">
+      <div class="card-head"><h2>Tasks</h2><span class="pill" id="taskCount">0</span></div>
+      <div class="quick">
+        <input id="quickTask2" placeholder="New task…" autocomplete="off" enterkeyhint="done">
+        <button id="quickAdd2">Add</button>
+      </div>
+      <div class="quick" style="margin-top:8px">
+        <select id="taskFilter" style="flex:1;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2)">
+          <option value="open">Open</option>
+          <option value="today">Due today</option>
+          <option value="week">Next 7 days</option>
+          <option value="overdue">Overdue</option>
+          <option value="done">Completed</option>
+          <option value="all">All</option>
+        </select>
+      </div>
+      <div class="list" id="taskList" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <!-- CALENDAR -->
+  <section class="view" id="view-calendar">
+    <div class="card">
+      <div class="card-head">
+        <button class="more" id="calPrev">‹ Prev</button>
+        <h2 id="calTitle">Month</h2>
+        <button class="more" id="calNext">Next ›</button>
+      </div>
+      <div class="cal" id="calGrid"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2 id="calDayTitle">Events</h2><button class="more" id="calAddEvent">+ Event</button></div>
+      <div class="list" id="calDayList"></div>
+    </div>
+  </section>
+
+  <!-- GOALS -->
+  <section class="view" id="view-goals">
+    <div class="card">
+      <div class="card-head"><h2>Goals &amp; habits</h2><button class="more" id="goalAdd">+ New goal</button></div>
+      <div id="goalList"></div>
+    </div>
+  </section>
+
+  <!-- PROJECTS -->
+  <section class="view" id="view-projects">
+    <div class="card">
+      <div class="card-head"><h2>Projects</h2><button class="more" id="projAdd">+ New project</button></div>
+      <div class="list" id="projList"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Finance · last 6 months</h2><button class="more" id="finAdd">+ Entry</button></div>
+      <div class="chart" id="finChart"></div>
+      <div class="legend"><span><i style="background:var(--brand)"></i>Income</span><span><i style="background:var(--accent)"></i>Expense</span></div>
+      <div class="sep"></div>
+      <div class="list" id="finList"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="view-settings">
+    <div class="card">
+      <div class="card-head"><h2>Storage</h2></div>
+      <p class="help">Your data is saved on this device automatically. Sign in below to also sync it to <b>your Google Drive</b> so it follows you across phones.</p>
+      <div class="sep"></div>
+      <div class="field">
+        <label>Google OAuth Client ID</label>
+        <input id="setClientId" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off">
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="primary" id="btnGoogleSignIn" style="width:auto">Connect Google Drive</button>
+        <button class="ghost" id="btnSyncNow">Sync now</button>
+        <button class="ghost danger" id="btnSignOut">Disconnect</button>
+      </div>
+      <p class="help" id="googleStatus" style="margin-top:8px"></p>
+      <details style="margin-top:8px">
+        <summary style="font-weight:600;cursor:pointer">How to get a Client ID (2 minutes)</summary>
+        <p class="help" style="margin-top:8px">
+          1. Open <code>console.cloud.google.com</code> → create a project.<br>
+          2. <b>APIs &amp; Services → Library</b> → enable <b>Google Drive API</b>.<br>
+          3. <b>OAuth consent screen</b> → External → add your Google account as a test user.<br>
+          4. <b>Credentials → Create credentials → OAuth client ID → Web application</b>.<br>
+          5. Under <b>Authorized JavaScript origins</b> add the address where this dashboard is hosted (for example your GitHub Pages URL, or <code>http://localhost:8000</code>). Paste the Client ID above and connect.
+        </p>
+      </details>
+      <div class="sep"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="ghost" id="btnExport">Export JSON</button>
+        <button class="ghost" id="btnImport">Import JSON</button>
+        <input type="file" id="importFile" accept="application/json" class="hidden">
+        <button class="ghost danger" id="btnReset">Reset all data</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>About</h2></div>
+      <p class="help">Work Dashboard is an installable offline app (PWA). Add it to your home screen from Chrome's menu → <b>Add to Home screen</b> / <b>Install app</b>. Works offline; syncs to Drive when connected.</p>
+    </div>
+  </section>
+</main>
+
+<button class="fab" id="fab" aria-label="Add">+</button>
+
+<nav class="bottom" id="nav">
+  <button data-view="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-7h6v7"/></svg>Home</button>
+  <button data-view="tasks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></svg>Tasks</button>
+  <button data-view="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button>
+  <button data-view="goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Goals</button>
+  <button data-view="projects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V8l6-4v17M9 21V4l6 4v13M15 21V8l6-4v17"/></svg>Work</button>
+  <button data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.7 2.7-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21h-3.8v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.5 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3.4 14H3v-4h.4a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L4.5 7l2.7-2.7.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3h3.8v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L20.5 7l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1h.4v4h-.4a1.7 1.7 0 0 0-1.5 1z"/></svg>Setup</button>
+</nav>
+
+<!-- SHEETS -->
+<div class="sheet-back" id="sheetBack">
+  <div class="sheet" id="sheet">
+    <h2><span id="sheetTitle">Title</span><button id="sheetClose" aria-label="Close">✕</button></h2>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
