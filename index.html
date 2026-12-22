@@ -83,6 +83,12 @@ main{padding:14px 14px 0;display:flex;flex-direction:column;gap:14px;max-width:7
 .x.edit{color:var(--brand);font-size:1rem}
 .row[role="button"]{cursor:pointer}
 .row[role="button"]:active{filter:brightness(.96)}
+.exp-summary{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+.exp-summary .box{background:var(--surface-2);border-radius:12px;padding:8px 10px}
+.exp-summary .box .k{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.exp-summary .box .v{font-weight:700;font-size:.98rem;margin-top:1px}
+.proj-spend{font-size:.78rem;color:var(--muted);margin-top:4px;display:flex;align-items:center;gap:6px}
+.proj-spend .bar{flex:1}
 .pill{font-size:.7rem;padding:2px 7px;border-radius:99px;background:var(--brand-soft);color:var(--brand);font-weight:600}
 .pill.red{background:#fde5e5;color:#b42323}
 .pill.amber{background:#fdf0d8;color:#9a6410}
@@ -261,6 +267,16 @@ nav.bottom button.on{color:var(--brand);font-weight:700}
     <div class="card">
       <div class="card-head"><h2>Projects</h2><button class="more" id="projAdd">+ New project</button></div>
       <div class="list" id="projList"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Daily expenses</h2><button class="more" id="expQuickToggle">Quick add</button></div>
+      <div class="quick" id="expQuick" style="margin-bottom:10px">
+        <input id="quickExpAmount" type="number" inputmode="decimal" min="0" placeholder="Amount ¥" style="max-width:110px">
+        <input id="quickExpNote" placeholder="What for? e.g. fuel">
+        <button id="quickExpAdd">Add</button>
+      </div>
+      <div class="exp-summary" id="expSummary"></div>
+      <div class="list" id="expToday"></div>
     </div>
     <div class="card">
       <div class="card-head"><h2>Finance · last 6 months</h2><button class="more" id="finAdd">+ Entry</button></div>
