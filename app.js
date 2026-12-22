@@ -70,14 +70,14 @@ function seed() {
       { id: uid(), name: "Q3 Marketing Site", status: "done", hours: 60, budget: 12000 },
     ],
     finance: [
-      { id: uid(), date: mk(5), type: "income", amount: 5200, label: "Client A retainer" },
-      { id: uid(), date: mk(5), type: "expense", amount: 900, label: "Software & hosting" },
-      { id: uid(), date: mk(4), type: "income", amount: 6100, label: "Client B project" },
-      { id: uid(), date: mk(4), type: "expense", amount: 750, label: "Equipment" },
-      { id: uid(), date: mk(3), type: "income", amount: 4800, label: "Client A retainer" },
-      { id: uid(), date: mk(3), type: "expense", amount: 1100, label: "Travel" },
-      { id: uid(), date: mk(2), type: "income", amount: 7200, label: "Client C project" },
-      { id: uid(), date: mk(2), type: "expense", amount: 640, label: "Software & hosting" },
+      { id: uid(), date: mk(5), type: "income", amount: 5200, label: "Client A retainer", cat: "General" },
+      { id: uid(), date: mk(5), type: "expense", amount: 900, label: "Software & hosting", cat: "Software" },
+      { id: uid(), date: mk(4), type: "income", amount: 6100, label: "Client B project", cat: "General" },
+      { id: uid(), date: mk(4), type: "expense", amount: 750, label: "Equipment", cat: "Tools & Hardware" },
+      { id: uid(), date: mk(3), type: "income", amount: 4800, label: "Client A retainer", cat: "General" },
+      { id: uid(), date: mk(3), type: "expense", amount: 1100, label: "Travel", cat: "Travel" },
+      { id: uid(), date: mk(2), type: "income", amount: 7200, label: "Client C project", cat: "General" },
+      { id: uid(), date: mk(2), type: "expense", amount: 640, label: "Software & hosting", cat: "Software" },
       { id: uid(), date: mk(1), type: "income", amount: 5600, label: "Client A retainer" },
       { id: uid(), date: mk(1), type: "expense", amount: 830, label: "Marketing" },
       { id: uid(), date: mk(0), type: "income", amount: 4300, label: "Client B invoice" },
@@ -256,14 +256,21 @@ function renderGoals() {
   }).join("") : `<div class="empty">No goals yet — tap “+ New goal”.</div>`;
 }
 
+function expenseByProject(projectId) {
+  return state.finance.filter((f) => f.type === "expense" && f.projectId === projectId).reduce((a, b) => a + b.amount, 0);
+}
+
 function renderProjects() {
   const list = state.projects;
   $("#projList").innerHTML = list.length ? list.map((p) => {
     const st = p.status === "done" ? ["Done", "gray"] : p.status === "paused" ? ["Paused", "amber"] : ["Active", "green"];
+    const spent = expenseByProject(p.id);
+    const pct = p.budget > 0 ? Math.min(100, Math.round((spent / p.budget) * 100)) : 0;
     return `<div class="row" data-project="${p.id}" data-act="edit-project" role="button" tabindex="0" aria-label="Edit project ${esc(p.name)}">
       <div class="body">
         <div class="title">${esc(p.name)}</div>
         <div class="meta"><span class="pill ${st[1]}">${st[0]}</span><span>${p.hours}h</span><span>budget ${fmtMoney(p.budget)}</span></div>
+        <div class="proj-spend">Spent ${fmtMoney(spent)} · <div class="bar ${pct > 90 ? "warn" : ""}"><span style="width:${pct}%"></span></div> <b>${pct}%</b></div>
       </div>
       <button class="x edit" data-act="edit-project" aria-label="Edit project">✎</button>
     </div>`;
@@ -293,11 +300,32 @@ function renderProjects() {
   const recent = [...state.finance].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
   $("#finList").innerHTML = recent.length ? recent.map((f) => `<div class="row" data-fin="${f.id}" data-act="edit-fin" role="button" tabindex="0" aria-label="Edit finance entry">
       <div class="body"><div class="title" style="font-weight:500">${esc(f.label || (f.type === "income" ? "Income" : "Expense"))}</div>
-      <div class="meta"><span>${f.date}</span></div></div>
+      <div class="meta"><span>${f.date}</span>${f.cat ? `<span class="pill gray">${esc(f.cat)}</span>` : ""}${f.projectId ? `<span class="pill">${esc((state.projects.find((p) => p.id === f.projectId) || {}).name || "")}</span>` : ""}</div></div>
       <div style="font-weight:700;color:${f.type === "income" ? "var(--green)" : "var(--red)"}">${f.type === "income" ? "+" : "−"}${fmtMoney(f.amount)}</div>
       <button class="x edit" data-act="edit-fin" aria-label="Edit entry">✎</button>
       <button class="x" data-act="del-fin" aria-label="Delete entry">✕</button>
     </div>`).join("") : `<div class="empty">No entries yet.</div>`;
+
+  // ---- Daily expenses ----
+  const today = isoDate();
+  const todayExp = state.finance.filter((f) => f.type === "expense" && f.date === today);
+  const todayTotal = todayExp.reduce((a, b) => a + b.amount, 0);
+  const monthKey = today.slice(0, 7);
+  const monthExp = state.finance.filter((f) => f.type === "expense" && f.date.slice(0, 7) === monthKey);
+  const monthTotal = monthExp.reduce((a, b) => a + b.amount, 0);
+  const daysElapsed = new Date().getDate();
+  const avgDay = monthTotal / daysElapsed;
+  $("#expSummary").innerHTML = `
+    <div class="box"><div class="k">Today</div><div class="v">${fmtMoney(todayTotal)}</div></div>
+    <div class="box"><div class="k">This month</div><div class="v">${fmtMoney(monthTotal)}</div></div>
+    <div class="box"><div class="k">Avg / day</div><div class="v">${fmtMoney(avgDay)}</div></div>`;
+  $("#expToday").innerHTML = todayExp.length ? todayExp.map((f) => `<div class="row" data-fin="${f.id}" data-act="edit-fin" role="button" tabindex="0">
+      <div class="body"><div class="title" style="font-weight:500">${esc(f.label || "Expense")}</div>
+      <div class="meta"><span class="pill gray">${esc(f.cat || "General")}</span>${f.projectId ? `<span class="pill">${esc((state.projects.find((p) => p.id === f.projectId) || {}).name || "")}</span>` : ""}</div></div>
+      <div style="font-weight:700;color:var(--red)">−${fmtMoney(f.amount)}</div>
+      <button class="x edit" data-act="edit-fin" aria-label="Edit">✎</button>
+      <button class="x" data-act="del-fin" aria-label="Delete">✕</button>
+    </div>`).join("") : `<div class="empty">No expenses logged today. Use Quick add above.</div>`;
 }
 
 function renderSettings() {
@@ -507,30 +535,44 @@ function projectSheet(existing) {
       <div class="field"><label>Hours</label><input id="fHours" type="number" min="0" step="0.5" value="${p.hours}"></div>
     </div>
     <div class="field"><label>Budget (¥)</label><input id="fBudget" type="number" min="0" value="${p.budget}"></div>
+    ${existing ? `<div class="field"><label>Spent so far</label><input value="${fmtMoney(expenseByProject(existing.id))}" disabled><small style="color:var(--muted)">Add expenses from the Finance section to update this.</small></div>` : ""}
     <button class="primary" id="fSave">${existing ? "Save changes" : "Add project"}</button>
+    ${existing ? `<button class="ghost" id="fLogExp" style="width:100%;margin-top:8px">+ Log project expense</button>` : ""}
     ${existing ? `<button class="ghost danger" id="fDelete" style="width:100%;margin-top:8px">Delete project</button>` : ""}`, () => {
       const name = $("#fName").value.trim(); if (!name) { toast("Enter a project name"); return false; }
       const data = { name, status: $("#fStatus").value, hours: Number($("#fHours").value) || 0, budget: Number($("#fBudget").value) || 0 };
       if (existing) Object.assign(existing, data); else state.projects.unshift({ id: uid(), ...data });
       save(); renderAll(); return true;
     });
-  if (existing) setTimeout(() => $("#fDelete").onclick = () => { state.projects = state.projects.filter((x) => x.id !== existing.id); save(); renderAll(); closeSheet(); }, 0);
+  if (existing) setTimeout(() => {
+    $("#fDelete").onclick = () => {
+      state.projects = state.projects.filter((x) => x.id !== existing.id);
+      state.finance.forEach((f) => { if (f.projectId === existing.id) f.projectId = ""; });
+      save(); renderAll(); closeSheet();
+    };
+    $("#fLogExp").onclick = () => financeSheet(null, { projectId: existing.id });
+  }, 0);
   setTimeout(() => $("#fName")?.focus(), 50);
 }
 
-function financeSheet(existing) {
-  const f = existing || { type: "income", amount: "", label: "", date: isoDate() };
+function financeSheet(existing, prefill) {
+  if (existing && !existing.id && !prefill) existing = null; // guard: a DOM event passed as "existing"
+  const f = existing || Object.assign({ type: "expense", amount: "", label: "", date: isoDate(), cat: "General", projectId: "" }, prefill || {});
+  const cats = ["General", "Fuel", "Materials", "Tools & Hardware", "Travel", "Software", "Meals", "Other"];
+  const catOpts = cats.map((c) => `<option ${f.cat === c ? "selected" : ""}>${esc(c)}</option>`).join("") + (f.cat && !cats.includes(f.cat) ? `<option selected>${esc(f.cat)}</option>` : "");
   openSheet(existing ? "Edit finance entry" : "New finance entry", `
     <div class="grid2">
       <div class="field"><label>Type</label><select id="fType"><option value="income" ${f.type === "income" ? "selected" : ""}>Income</option><option value="expense" ${f.type === "expense" ? "selected" : ""}>Expense</option></select></div>
       <div class="field"><label>Amount (¥)</label><input id="fAmount" type="number" min="0" step="1" inputmode="decimal" value="${f.amount}"></div>
     </div>
-    <div class="field"><label>Label</label><input id="fLabel" value="${esc(f.label)}" placeholder="e.g. Client payment"></div>
+    <div class="field"><label>Category</label><select id="fCat">${catOpts}</select></div>
+    <div class="field"><label>Description</label><input id="fLabel" value="${esc(f.label)}" placeholder="e.g. Fuel for site visit"></div>
+    <div class="field"><label>Project (optional)</label><select id="fProj"><option value="">— none —</option>${state.projects.map((p) => `<option value="${p.id}" ${f.projectId === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></div>
     <div class="field"><label>Date</label><input id="fDate" type="date" value="${f.date}"></div>
     <button class="primary" id="fSave">${existing ? "Save changes" : "Add entry"}</button>
     ${existing ? `<button class="ghost danger" id="fDelete" style="width:100%;margin-top:8px">Delete entry</button>` : ""}`, () => {
       const amount = Number($("#fAmount").value); if (!(amount > 0)) { toast("Enter an amount"); return false; }
-      const data = { type: $("#fType").value, amount, label: $("#fLabel").value.trim(), date: $("#fDate").value };
+      const data = { type: $("#fType").value, amount, cat: $("#fCat").value, label: $("#fLabel").value.trim(), date: $("#fDate").value, projectId: $("#fProj") ? $("#fProj").value : "" };
       if (existing) Object.assign(existing, data);
       else state.finance.push({ id: uid(), ...data });
       save(); renderAll(); return true;
@@ -658,7 +700,21 @@ $("#calNext").onclick = () => { calCursor = new Date(calCursor.getFullYear(), ca
 $("#calAddEvent").onclick = () => eventSheet(calSelected);
 $("#goalAdd").onclick = goalSheet;
 $("#projAdd").onclick = () => projectSheet(null);
-$("#finAdd").onclick = financeSheet;
+$("#finAdd").onclick = () => financeSheet();
+
+/* Quick daily expense */
+function addQuickExpense() {
+  const amount = Number($("#quickExpAmount").value);
+  if (!(amount > 0)) { toast("Enter an amount"); return; }
+  const label = $("#quickExpNote").value.trim();
+  state.finance.push({ id: uid(), type: "expense", amount, cat: "General", label, date: isoDate() });
+  $("#quickExpAmount").value = ""; $("#quickExpNote").value = "";
+  save(); renderAll(); toast(`Expense ${fmtMoney(amount)} logged`);
+}
+$("#quickExpAdd").onclick = addQuickExpense;
+$("#quickExpAmount").addEventListener("keydown", (e) => { if (e.key === "Enter") { $("#quickExpNote").focus(); } });
+$("#quickExpNote").addEventListener("keydown", (e) => { if (e.key === "Enter") addQuickExpense(); });
+$("#expQuickToggle").onclick = () => { const q = $("#expQuick"); q.classList.toggle("hidden"); if (!q.classList.contains("hidden")) $("#quickExpAmount").focus(); };
 $("#btnSettings").onclick = () => switchView("settings");
 $("#btnSyncNow").onclick = () => syncNow(false);
 $("#btnGoogleSignIn").onclick = connectGoogle;
