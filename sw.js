@@ -1,4 +1,4 @@
-const CACHE = "workdash-v3";
+const CACHE = "workdash-v4";
 const ASSETS = [
   "./", "./index.html", "./app.js", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png"
